@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FROST SURVIVAL 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#071321;font-family:Arial;color:white;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:2;pointer-events:none}
+.panel{background:#071321bb;padding:10px;border:1px solid #ffffff55;border-radius:12px;font-size:13px}
+.bar{height:7px;background:#555;border-radius:8px;margin-top:5px;width:95px;overflow:hidden}
+.fill{height:100%;background:#51d9ef;width:100%}
+#title{position:fixed;top:75px;left:0;right:0;text-align:center;font-weight:bold;text-shadow:0 2px 8px black;pointer-events:none}
+#controls{position:fixed;bottom:22px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;z-index:5}
+#stick{width:120px;height:120px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff88;position:relative;touch-action:none}
+#knob{width:48px;height:48px;border-radius:50%;background:#ffffffbb;position:absolute;left:34px;top:34px}
+.actions{display:flex;flex-direction:column;gap:12px}
+button{border:1px solid #ffffff99;background:#102c46dd;color:white;border-radius:50%;width:65px;height:65px;font-weight:bold;font-size:13px;touch-action:none}
+#message{position:fixed;bottom:165px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 5px black;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="panel">❤️ الصحة <div class="bar"><div class="fill" id="health"></div></div></div>
+ <div class="panel">🍖 الجوع <div class="bar"><div class="fill" id="food"></div></div></div>
+ <div class="panel">❄️ الحرارة <div class="bar"><div class="fill" id="temp"></div></div></div>
+</div>
+<div id="title">❄ FROST SURVIVAL ❄</div>
+<div id="message">استكشف الغابة واجمع الموارد لتنجو!</div>
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <div class="actions">
+  <button id="collect">جمع<br>🌲</button>
+  <button id="run">ركض<br>🏃</button>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc9df);
+scene.fog = new THREE.Fog(0xb9d9e8,35,115);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,300);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe4f5ff,0x526273,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);
+sun.position.set(-25,45,25);
+sun.castShadow=true;
+scene.add(sun);
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(250,250),
+ new THREE.MeshStandardMaterial({color:0xe7f1f5,roughness:1})
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+const player=new THREE.Group();
+const body=new THREE.Mesh(
+ new THREE.CapsuleGeometry(0.42,0.85,5,10),
+ new THREE.MeshStandardMaterial({color:0x263e58})
+);
+body.position.y=1;
+body.castShadow=true;
+player.add(body);
+const head=new THREE.Mesh(
+ new THREE.SphereGeometry(0.3,16,16),
+ new THREE.MeshStandardMaterial({color:0xd9a77f})
+);
+head.position.y=1.78;
+head.castShadow=true;
+player.add(head);
+player.position.set(0,0,0);
+scene.add(player);
+
+const trees=[];
+function tree(x,z){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.16,.24,2,8),
+  new THREE.MeshStandardMaterial({color:0x65442e})
+ );
+ trunk.position.y=1;
+ g.add(trunk);
+ for(let i=0;i<3;i++){
+  const cone=new THREE.Mesh(
+   new THREE.ConeGeometry(1.15-i*.17,2.5,8),
+   new THREE.MeshStandardMaterial({color:i===0?0x315d50:0x477666})
+  );
+  cone.position.y=2.1+i*.75;
+  cone.castShadow=true;
+  g.add(cone);
+ }
+ g.position.set(x,0,z);
+ scene.add(g);
+ trees.push(g);
+}
+for(let i=0;i<180;i++){
+ const x=(Math.random()-.5)*180;
+ const z=(Math.random()-.5)*180;
+ if(Math.hypot(x,z)>8)tree(x,z);
+}
+
+const rocks=[];
+for(let i=0;i<65;i++){
+ const rock=new THREE.Mesh(
+  new THREE.DodecahedronGeometry(.4+Math.random()*.8,0),
+  new THREE.MeshStandardMaterial({color:0x8799a5,roughness:1})
+ );
+ rock.position.set((Math.random()-.5)*150,.3,(Math.random()-.5)*150);
+ rock.castShadow=true;
+ scene.add(rock);
+ rocks.push(rock);
+}
+
+const snowGeo=new THREE.BufferGeometry();
+const snowCount=1200;
+const positions=new Float32Array(snowCount*3);
+for(let i=0;i<snowCount;i++){
+ positions[i*3]=(Math.random()-.5)*100;
+ positions[i*3+1]=Math.random()*35;
+ positions[i*3+2]=(Math.random()-.5)*100;
+}
+snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.13}));
+scene.add(snow);
+
+let joyX=0,joyY=0,running=false,wood=0;
+let health=100,food=100,temp=100;
+let lastTime=0;
+
+const stick=document.getElementById('stick');
+const knob=document.getElementById('knob');
+let active=false;
+function moveStick(e){
+ const r=stick.getBoundingClientRect();
+ const dx=e.clientX-(r.left+r.width/2);
+ const dy=e.clientY-(r.top+r.height/2);
+ const len=Math.min(43,Math.hypot(dx,dy));
+ const a=Math.atan2(dy,dx);
+ const x=Math.cos(a)*len,y=Math.sin(a)*len;
+ knob.style.left=(34+x)+'px';
+ knob.style.top=(34+y)+'px';
+ joyX=x/43;joyY=y/43;
+}
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(active)moveStick(e)});
+function stopStick(){
+ active=false;joyX=0;joyY=0;
+ knob.style.left='34px';knob.style.top='34px';
+}
+stick.addEventListener('pointerup',stopStick);
+stick.addEventListener('pointercancel',stopStick);
+
+document.getElementById('run').addEventListener('pointerdown',()=>running=true);
+document.getElementById('run').addEventListener('pointerup',()=>running=false);
+document.getElementById('run').addEventListener('pointercancel',()=>running=false);
+
+document.getElementById('collect').addEventListener('click',()=>{
+ let nearest=null,dist=4;
+ for(const t of trees){
+  const d=Math.hypot(t.position.x-player.position.x,t.position.z-player.position.z);
+  if(d<dist){dist=d;nearest=t;}
+ }
+ if(nearest){
+  wood+=1;
+  scene.remove(nearest);
+  trees.splice(trees.indexOf(nearest),1);
+  document.getElementById('message').textContent='🌲 جمعت خشباً! المجموع: '+wood;
+ }else{
+  document.getElementById('message').textContent='اقترب من شجرة أولاً!';
+ }
+});
+
+function animate(time){
+ requestAnimationFrame(animate);
+ const dt=Math.min((time-lastTime)/1000,.05);
+ lastTime=time;
+
+ const speed=running?8:4;
+ player.position.x+=joyX*speed*dt;
+ player.position.z+=joyY*speed*dt;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-110,110);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-110,110);
+
+ if(Math.abs(joyX)+Math.abs(joyY)>.05){
+  player.rotation.y=Math.atan2(joyX,joyY);
+ }
+
+ const target=new THREE.Vector3(
+  player.position.x,
+  player.position.y+4.5,
+  player.position.z+8
+ );
+ camera.position.lerp(target,.09);
+ camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+
+ const p=snow.geometry.attributes.position.array;
+ for(let i=0;i<snowCount;i++){
+  p[i*3+1]-=5*dt;
+  p[i*3]+=Math.sin(time*.0004+i)*.003;
+  if(p[i*3+1]<0)p[i*3+1]=35;
+ }
+ snow.geometry.attributes.position.needsUpdate=true;
+
+ food=Math.max(0,food-dt*.12);
+ temp=Math.max(20,temp-dt*.06);
+ document.getElementById('food').style.width=food+'%';
+ document.getElementById('temp').style.width=temp+'%';
+ document.getElementById('health').style.width=health+'%';
+
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+  </html>
+  
