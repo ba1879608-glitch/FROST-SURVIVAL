@@ -1,96 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Fish Island - Exact Style</title>
+<title>لعبة حرب - WAR</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:Arial;overflow:hidden;background:#0099bb;touch-action:none;user-select:none}
+body{font-family:Arial;overflow:hidden;background:#111;touch-action:none;user-select:none}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
-#topBar{position:fixed;top:14px;left:12px;display:flex;gap:8px;z-index:20;align-items:center}
-#pause{width:44px;height:44px;border-radius:50%;background:#0a2e4e;color:#fff;border:2px solid #fff;font-size:15px;font-weight:900}
-#coins{background:#0a2e4e;color:#fff;padding:6px 13px;border-radius:99px;font-weight:900;border:2px solid #fff;font-size:17px}
-#coins span{color:#ffd700}
-#goals{position:fixed;top:12px;right:10px;background:#0a2e4e;color:#fff;padding:10px 12px;border-radius:12px;z-index:20;width:198px;border:2px solid #fff;font-size:13px;line-height:1.6;box-shadow:0 4px 14px #0006}
-#goals b{font-size:14px}
-#goals .y{color:#ffd700}
-#joy{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:118px;height:118px;background:rgba(255,255,255,.22);border:2px solid #ffffff88;border-radius:50%;z-index:20;backdrop-filter:blur(2px)}
-#knob{width:52px;height:52px;background:#1a8cff;border:3px solid #fff;border-radius:50%;position:absolute;left:33px;top:33px;box-shadow:0 4px 10px #0007}
-#actions{position:fixed;bottom:148px;left:50%;transform:translateX(-50%);display:flex;gap:7px;z-index:20}
-.abtn{padding:9px 12px;border-radius:99px;border:2px solid #fff;color:#fff;font-weight:900;font-size:12px}
-#fishB{background:#0288d1}#cookB{background:#43a047}#sellB{background:#ff9800}
-#msg{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.88);color:#fff;padding:14px 18px;border-radius:16px;text-align:center;z-index:30;font-weight:900;display:none;line-height:1.6;max-width:90%}
-#start{position:fixed;inset:0;background:linear-gradient(#00a8c5,#003a5c);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
-#play{margin-top:16px;background:#ffd700;border:none;padding:14px 32px;border-radius:99px;font-size:18px;font-weight:900}
-#inv{position:fixed;top:62px;left:12px;display:flex;gap:6px;z-index:20}
-.pill{background:rgba(0,0,0,.6);color:#fff;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:900;border:1px solid #fff5}
-</style>
-</head>
-<body>
-<canvas id="game"></canvas>
-<div id="topBar"><button id="pause">||</button><div id="coins">🪙 <span id="coinN">500</span></div></div>
-<div id="inv"><div class="pill">🐟 <span id="fishN">0</span></div><div class="pill">🍲 <span id="soupN">0</span></div><div class="pill">🎣 Lv <span id="rodN">1</span></div></div>
-<div id="goals"><b>GOALS <span id="gCount">0/3</span> &nbsp; ⏱️ <span id="timer">6:06</span></b><br><span class="y">⭐⭐⭐</span> Under 3:04<br>☐ Sell soup &nbsp; <span class="y" id="gSoup">0/25</span><br>☐ Feed survivors &nbsp; <span class="y" id="gFeed">0/100</span><br>☐ Catch fish &nbsp; <span class="y" id="gFish">0/200</span></div>
-<div id="actions"><button class="abtn" id="fishB">🎣 اصطاد</button><button class="abtn" id="cookB">🍲 اطبخ</button><button class="abtn" id="sellB">💰 بيع</button></div>
-<div id="joy"><div id="knob"></div></div>
-<div id="msg"></div>
-<div id="start"><div style="font-size:70px">🐟🏝️</div><h1 style="font-size:36px">FISH ISLAND</h1><p style="line-height:1.7;margin-top:8px"><b>نفس الصورة - اصطاد، اطبخ، بيع</b><br>روح يسار للبحر واصطاد، سوي شوربة وبيعها<br>وافتح كل التطويرات 150 / 300 / 400 / 800</p><button id="play">▶️ PLAY</button></div>
-<script>
-const cv=document.getElementById('game'),ctx=cv.getContext('2d');
-function rs(){cv.width=innerWidth;cv.height=innerHeight} rs(); addEventListener('resize',rs);
-let started=false,joy={x:0,y:0},keys={};
-let P={x:3.2,y:3.0,coins:500,fish:0,soup:0,rod:1,walk:0,dir:1,catch:0};
-let timeLeft=366,soupSold=0,fed=0,caught=0;
-let fishes=[],survivors=[];
-let upgrades=[
- {ix:5.2,iy:2.2,price:400,icon:'👣',name:'سرعة',bought:false},
- {ix:6.0,iy:3.2,price:800,icon:'🔒',name:'قارب',bought:false},
- {ix:1.0,iy:6.0,price:150,icon:'≡+',name:'شبكة',bought:false},
- {ix:2.2,iy:6.8,price:300,icon:'🧑',name:'مساعد',bought:false},
- {ix:0.2,iy:6.8,price:150,icon:'▦',name:'شواء',bought:false},
-];
-for(let i=0;i<26;i++) fishes.push({x:Math.random(),y:Math.random(),s:Math.random()*6});
-for(let i=0;i<3;i++) survivors.push({ix:2+Math.random()*2,iy:1+Math.random()*1.2,hungry:100});
-function msg(t,ms=2000){let m=document.getElementById('msg');m.innerHTML=t;m.style.display='block';setTimeout(()=>m.style.display='none',ms)}
-let joyEl=document.getElementById('joy'),knob=document.getElementById('knob');
-function jm(e){let r=joyEl.getBoundingClientRect(),t=e.touches?e.touches[0]:e;let dx=(t.clientX-(r.left+r.width/2))/52,dy=(t.clientY-(r.top+r.height/2))/52;let l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l} joy.x=dx;joy.y=dy;knob.style.left=(33+dx*24)+'px';knob.style.top=(33+dy*24)+'px'}
-joyEl.addEventListener('touchstart',e=>jm(e)); joyEl.addEventListener('touchmove',e=>{e.preventDefault();jm(e)},{passive:false});
-addEventListener('touchend',()=>{joy.x=0;joy.y=0;knob.style.left='33px';knob.style.top='33px'});
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true); addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';msg('🏝️ روح يسار للبحر 🎣<br>وقف عند الرصيف واصطاد',2600)};
-document.getElementById('pause').onclick=()=>{started=!started; if(!started) msg('⏸️ توقف<br>اضغط || عشان تكمل')};
-document.getElementById('fishB').onclick=()=>{ if(P.x<1.3){P.catch=25;let g=1+P.rod;P.fish+=g;caught+=g;msg('🐟 +'+g+' سمك!');} else msg('روح يسار للبحر 🌊');};
-document.getElementById('cookB').onclick=()=>{if(P.fish>=2){P.fish-=2;P.soup++;msg('🍲 سويت شوربة!')}else msg('تحتاج 2 سمك 🐟🐟')};
-document.getElementById('sellB').onclick=()=>{if(P.soup>0){let e=P.soup*25;P.coins+=e;soupSold+=P.soup;P.soup=0;msg('💰 بعت! +'+e+' عملة')}else if(P.fish>0){let e=P.fish*8;P.coins+=e;P.fish=0;msg('💰 بعت السمك +'+e)}else msg('ما عندك شي تبيعه')};
-function iso(ix,iy){let cx=cv.width/2,cy=140;return {x:cx+(ix-iy)*46,y:cy+(ix+iy)*23}}
-function tile(ix,iy,col){let p=iso(ix,iy);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(p.x,p.y-23);ctx.lineTo(p.x+46,p.y);ctx.lineTo(p.x,p.y+23);ctx.lineTo(p.x-46,p.y);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,.06)';ctx.stroke();}
-function loop(){
- requestAnimationFrame(loop);
- if(!started){ctx.fillStyle='#00a8c5';ctx.fillRect(0,0,cv.width,cv.height);return;}
- timeLeft-=0.016;if(timeLeft<0)timeLeft=0;
- let mx=joy.x+(keys['d']?1:0)-(keys['a']?1:0),my=joy.y+(keys['s']?1:0)-(keys['w']?1:0);
- let l=Math.hypot(mx,my);if(l>0){mx/=l;my/=l}
- if(l>0){P.x+=mx*0.045;P.y+=my*0.045;P.walk+=0.22;if(mx!==0)P.dir=mx>0?1:-1}
- P.x=Math.max(-0.2,Math.min(7.2,P.x));P.y=Math.max(-0.2,Math.min(7.2,P.y));
- if(P.catch>0)P.catch--;
- for(let s of survivors){s.hungry-=0.03; if(Math.abs(P.x-s.ix)<0.9&&Math.abs(P.y-s.iy)<0.9&&P.soup>0){P.soup--;fed++;P.coins+=10;s.hungry=100;msg('❤️ أطعمت ناجي +10')}}
- for(let u of upgrades){if(!u.bought&&Math.abs(P.x-u.ix)<0.85&&Math.abs(P.y-u.iy)<0.85){if(P.coins>=u.price){P.coins-=u.price;u.bought=true;if(u.name==='شبكة'||u.name==='قارب')P.rod++;msg('✅ اشتريت '+u.name)}else msg('تحتاج '+u.price+' عملة')}}
- // WATER - top left like screenshot
- let g=ctx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'#00b8d4');g.addColorStop(1,'#0088a8');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
- ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=2;
- for(let i=0;i<14;i++){let y=50+i*62+Math.sin(Date.now()*0.001+i)*7;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<cv.width;x+=38)ctx.lineTo(x,y+Math.sin(x*0.03+i)*5);ctx.stroke();}
- // fish in water - dark blue like screenshot
- for(let f of fishes){let fx=20+((f.x+Date.now()*0.00005+f.s)%1)*300, fy=50+((f.y+f.s)%1)*300;ctx.fillStyle='rgba(0,30,80,.85)';ctx.beginPath();ctx.ellipse(fx,fy,14,5,0.4,0,7);ctx.fill();ctx.fillStyle='rgba(0,30,80,.85)';ctx.beginPath();ctx.moveTo(fx-14,fy);ctx.lineTo(fx-20,fy-5);ctx.lineTo(fx-20,fy+5);ctx.closePath();ctx.fill();}
- // ISLAND
- for(let iy=0;iy<8;iy++) for(let ix=0;ix<8;ix++) tile(ix,iy,'#e89a63');
- for(let iy=1;iy<7;iy++) for(let ix=1;ix<7;ix++) tile(ix,iy,'#e89a63');
- // sand edge top
- // WOODEN POST with cross - top left like screenshot
- let post=iso(0.6,1.2);ctx.fillStyle='#8d5a2b';ctx.fillRect(post.x-10,post.y-48,20,60);ctx.fillStyle='#a06a35';ctx.fillRect(post.x-18,post.y-42,36,10);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(post.x,post.y+16,24,7,0,0,7);ctx.fill();
- // barrel
- let bar=iso(1.4,0.8);ctx.fillStyle='#8d5a2b';ctx.beginPath();ctx.ellipse(bar.x,bar.y-8,16,8,0,0,7);ctx.fill();ctx.fillRect(bar.x-16,bar.y-8,32,18);ctx.fillStyle='#a06a35';ctx.fillRect(bar.x-16,bar.y-2,32,4);
- // white box with food
- let box=iso(1.8,0.8);ctx.fillStyle='#fff';ctx.fillRect(box.x-22,box.y-8,44,18);ctx.fillStyle='#ff7043';ctx.beginPath();ctx.ellipse(box.x,box.y,12,7,0,0,7);ctx.fill();ctx.fillStyle='#ffd700';ctx.beginPath();ctx.ellipse(box.x,box.y-2,8,4,0,0,7);ctx.fill();
- // GRILL MACHINE - big grey like screenshot, middle left
- let gr=iso(0.5,3.2);ctx.fillStyle='#2b2b2b';ctx.save();ctx.translate(gr.x,gr.y);ctx.rotate(0.4);ctx.fillRect(-55,-18,110,36);ctx.fillStyle='#444';for
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:20}
+#coins{background:#111;color:#ffd700;padding:7px 14px;border-radius:99px;font-weight:900;border:2px solid #fff}
+#score{background:#111;color:#fff;padding:7px 14px;border-radius:99px;font-weight:900;border:2px solid #fff}
+#hpBar{position:fixed;top:52px;left:12px;width:180px;height:16px;background:#333;border:2px solid #fff;border-radius:99px;overflow:hidden;z-index:20}
+#hpFill{width:100%;height:100%;background:linear-gradient(90deg,#f44336,#ff9800);transition:.2s}
+#hpTxt{position:fixed;top:52px;left:200px;color:#fff;font-weight:900;z-index:20;font-size:13px}
+#joy{position:fixed;bottom:18px;left:16px;width:120px;height:120px;background:rgba(255,255,255,.25);border:2px solid #fff;border-radius:50%;z-index:20}
+#knob{width:52px;height:52px;background:#f44336;border:3px solid #fff;border-radius:50%;position:absolute;left:34px;top:34px}
+#fire{position:fixed;bottom:32px;right:18px;width:88px;height:88px;background:#f44336;border:3px solid #fff;border-radius:50%;color:#fff;font-size:30px;font-weight:900;z-index:20;box-shadow:0 5px 15px #0008}
+#reload{position:fixed;bottom:130px;right:28px;padding:9px 14px;background:#ff9800;border:2px solid #fff;border-radius:99px;color:#fff;font-weight:900;z-index:20}
+#shop{position:fixed;bottom
