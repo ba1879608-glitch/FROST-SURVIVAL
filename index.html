@@ -1,236 +1,217 @@
-
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>FROST SURVIVAL 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FROST SURVIVAL - النجاة في الصقيع</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#071321;font-family:Arial;color:white;touch-action:none}
-canvas{display:block}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:2;pointer-events:none}
-.panel{background:#071321bb;padding:10px;border:1px solid #ffffff55;border-radius:12px;font-size:13px}
-.bar{height:7px;background:#555;border-radius:8px;margin-top:5px;width:95px;overflow:hidden}
-.fill{height:100%;background:#51d9ef;width:100%}
-#title{position:fixed;top:75px;left:0;right:0;text-align:center;font-weight:bold;text-shadow:0 2px 8px black;pointer-events:none}
-#controls{position:fixed;bottom:22px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;z-index:5}
-#stick{width:120px;height:120px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff88;position:relative;touch-action:none}
-#knob{width:48px;height:48px;border-radius:50%;background:#ffffffbb;position:absolute;left:34px;top:34px}
-.actions{display:flex;flex-direction:column;gap:12px}
-button{border:1px solid #ffffff99;background:#102c46dd;color:white;border-radius:50%;width:65px;height:65px;font-weight:bold;font-size:13px;touch-action:none}
-#message{position:fixed;bottom:165px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 5px black;pointer-events:none}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a1622;font-family:Arial;overflow:hidden;touch-action:none;user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#e8f2f8}
+#hud{position:fixed;top:8px;right:8px;left:8px;display:flex;gap:6px;z-index:10;pointer-events:none}
+.bar{flex:1;background:rgba(0,0,0,.65);border:2px solid #fff;border-radius:12px;padding:5px 7px;color:#fff;font-size:11px;font-weight:900}
+.bar span{display:block;height:9px;background:#222;border-radius:99px;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;transition:.3s}
+#hp i{background:#ff2d2d}#food i{background:#ffa500}#water i{background:#00c8ff}#temp i{background:#00e5ff}
+#top{position:fixed;top:58px;right:8px;left:8px;display:flex;justify-content:space-between;z-index:10;pointer-events:none}
+.pill{background:rgba(0,0,0,.7);color:#fff;padding:6px 10px;border-radius:99px;font-size:12px;font-weight:900;border:1px solid #ffffff66}
+#inv{position:fixed;top:88px;right:8px;display:flex;gap:5px;z-index:10}
+.inv{background:rgba(0,0,0,.75);color:#fff;padding:7px 8px;border-radius:10px;font-size:12px;font-weight:900;border:1px solid #fff3}
+#msg{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);color:#fff;padding:14px 18px;border-radius:16px;text-align:center;z-index:20;font-weight:900;display:none;max-width:90%;line-height:1.6}
+#controls{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;z-index:10}
+#joy{width:125px;height:125px;background:rgba(255,255,255,.25);border:2px solid #fff;border-radius:50%;position:relative;backdrop-filter:blur(2px)}
+#knob{width:55px;height:55px;background:#fff;border-radius:50%;position:absolute;left:35px;top:35px;box-shadow:0 4px 10px #0008}
+#btns{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.btn{width:68px;height:68px;border-radius:50%;border:3px solid #fff;color:#fff;font-size:22px;font-weight:900;box-shadow:0 4px 12px #0006}
+#collect{background:#2e7d32}#fireBtn{background:#ff5722}#eatBtn{background:#ff9800;font-size:11px;width:58px;height:58px}
+#runBtn{background:#1565c0;width:58px;height:58px;font-size:13px}
+#timeLabel{position:fixed;top:118px;left:8px;z-index:10}
+#start{position:fixed;inset:0;background:linear-gradient(#0a2a4a,#00101f);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+#start h1{font-size:42px;margin-bottom:5px;text-shadow:0 4px 20px #00e5ff}
+#start p{opacity:.85;line-height:1.7;font-size:14px;margin:8px 0}
+#play{margin-top:18px;background:#00c8ff;border:none;padding:15px 35px;border-radius:99px;font-size:19px;font-weight:900;color:#003}
 </style>
 </head>
 <body>
+<canvas id="game"></canvas>
 <div id="hud">
- <div class="panel">❤️ الصحة <div class="bar"><div class="fill" id="health"></div></div></div>
- <div class="panel">🍖 الجوع <div class="bar"><div class="fill" id="food"></div></div></div>
- <div class="panel">❄️ الحرارة <div class="bar"><div class="fill" id="temp"></div></div></div>
+<div class="bar" id="hp">❤️ صحة<div><span><i style="width:100%"></i></span></div></div>
+<div class="bar" id="food">🍗 جوع<div><span><i style="width:100%"></i></span></div></div>
+<div class="bar" id="water">💧 عطش<div><span><i style="width:100%"></i></span></div></div>
+<div class="bar" id="temp">❄️ حرارة<div><span><i style="width:100%"></i></span></div></div>
 </div>
-<div id="title">❄ FROST SURVIVAL ❄</div>
-<div id="message">استكشف الغابة واجمع الموارد لتنجو!</div>
+<div id="top"><div class="pill" id="clock">☀️ صباح | -5°</div><div class="pill" id="score">⭐ يوم 1</div></div>
+<div id="inv"><div class="inv">🪵 <span id="wood">0</span></div><div class="inv">🪨 <span id="stone">0</span></div><div class="inv">🍖 <span id="meat">0</span></div><div class="inv">🔥 <span id="hasFire">0</span></div></div>
+<div class="pill" id="timeLabel">🌨️ الطقس: صافي</div>
+<div id="msg"></div>
 <div id="controls">
- <div id="stick"><div id="knob"></div></div>
- <div class="actions">
-  <button id="collect">جمع<br>🌲</button>
-  <button id="run">ركض<br>🏃</button>
- </div>
+<div id="joy"><div id="knob"></div></div>
+<div id="btns"><button class="btn" id="collect">🪓</button><div style="display:flex;gap:8px"><button class="btn" id="runBtn">🏃</button><button class="btn" id="eatBtn">أكل</button></div><button class="btn" id="fireBtn">🔥 نار</button></div>
 </div>
-
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fc9df);
-scene.fog = new THREE.Fog(0xb9d9e8,35,115);
-
-const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,300);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xe4f5ff,0x526273,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);
-sun.position.set(-25,45,25);
-sun.castShadow=true;
-scene.add(sun);
-
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(250,250),
- new THREE.MeshStandardMaterial({color:0xe7f1f5,roughness:1})
-);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-const player=new THREE.Group();
-const body=new THREE.Mesh(
- new THREE.CapsuleGeometry(0.42,0.85,5,10),
- new THREE.MeshStandardMaterial({color:0x263e58})
-);
-body.position.y=1;
-body.castShadow=true;
-player.add(body);
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(0.3,16,16),
- new THREE.MeshStandardMaterial({color:0xd9a77f})
-);
-head.position.y=1.78;
-head.castShadow=true;
-player.add(head);
-player.position.set(0,0,0);
-scene.add(player);
-
-const trees=[];
-function tree(x,z){
- const g=new THREE.Group();
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.16,.24,2,8),
-  new THREE.MeshStandardMaterial({color:0x65442e})
- );
- trunk.position.y=1;
- g.add(trunk);
- for(let i=0;i<3;i++){
-  const cone=new THREE.Mesh(
-   new THREE.ConeGeometry(1.15-i*.17,2.5,8),
-   new THREE.MeshStandardMaterial({color:i===0?0x315d50:0x477666})
-  );
-  cone.position.y=2.1+i*.75;
-  cone.castShadow=true;
-  g.add(cone);
- }
- g.position.set(x,0,z);
- scene.add(g);
- trees.push(g);
+<div id="start"><div style="font-size:70px">❄️</div><h1>FROST SURVIVAL</h1><p><b>النجاة في الصقيع - النسخة الواقعية</b><br>اجمع خشب وحجر، اشعل نار، ابنِ كوخ، اهرب من الذئاب<br>لا تدع الحرارة أو الجوع أو العطش يقتلك</p><button id="play">▶️ ابدأ النجاة</button><p style="font-size:12px;opacity:.6">استخدم العصا للحركة • 🪓 للجمع • 🔥 للنار</p></div>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+function resize(){cv.width=innerWidth;cv.height=innerHeight} resize(); addEventListener('resize',resize);
+let W=2000,H=2000, started=false, keys={}, joy={x:0,y:0,active:false}, running=false;
+let player={x:1000,y:1000,hp:100,food:100,water:100,temp:100,wood:0,stone:0,meat:0,fire:0,walk:0,dir:1,shiver:0,face:1,dead:false};
+let cam={x:0,y:0}, trees=[], rocks=[], wolves=[], fires=[], footprints=[], snow=[], meats=[], time=8, day=1, storm=false, stormT=0;
+for(let i=0;i<70;i++) trees.push({x:Math.random()*W,y:Math.random()*H,hp:3,shake:0,fall:0});
+for(let i=0;i<35;i++) rocks.push({x:Math.random()*W,y:Math.random()*H,hp:2});
+for(let i=0;i<12;i++) meats.push({x:Math.random()*W,y:Math.random()*H,taken:false});
+for(let i=0;i<3;i++) wolves.push({x:Math.random()*W,y:Math.random()*H,hp:30,speed:1.1,state:'idle'});
+for(let i=0;i<220;i++) snow.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:Math.random()*2+1,v:Math.random()*1.5+1,sw:Math.random()*2});
+function msg(t,ms=2200){let m=document.getElementById('msg');m.innerHTML=t;m.style.display='block';setTimeout(()=>m.style.display='none',ms)}
+function near(a,b,d){return Math.hypot(a.x-b.x,a.y-b.y)<d}
+function showMsg(){}
+// joystick
+let joyEl=document.getElementById('joy'),knob=document.getElementById('knob');
+function joyMove(e){let r=joyEl.getBoundingClientRect(),t=e.touches?e.touches[0]:e;let dx=(t.clientX-(r.left+r.width/2))/55,dy=(t.clientY-(r.top+r.height/2))/55;let l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l} joy.x=dx;joy.y=dy;knob.style.left=(35+dx*28)+'px';knob.style.top=(35+dy*28)+'px'}
+joyEl.addEventListener('touchstart',e=>{joy.active=true;joyMove(e)}); joyEl.addEventListener('touchmove',e=>{e.preventDefault();joyMove(e)},{passive:false});
+addEventListener('touchend',()=>{joy.x=0;joy.y=0;knob.style.left='35px';knob.style.top='35px'});
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true); addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('runBtn').addEventListener('touchstart',e=>{e.preventDefault();running=!running;e.target.style.background=running?'#ff5722':'#1565c0'});
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';msg('❄️ اهلا بك في الصقيع!<br>اجمع خشب 🪵 واشعل نار 🔥 بسرعة قبل ما تتجمد',3000)};
+document.getElementById('collect').onclick=()=>{
+  let done=false;
+  for(let t of trees){ if(near(player,t,55)&&t.fall<1){ t.hp--; t.shake=12; if(t.hp<=0){t.fall=0.01; player.wood+=3; msg('🪵 +3 خشب! الشجرة طاحت')} done=true; break; } }
+  if(!done) for(let r of rocks){ if(near(player,r,55)){ r.hp--; if(r.hp<=0){player.stone+=2; player.meat+=1; r.x=Math.random()*W;r.y=Math.random()*H;r.hp=2; msg('🪨 +2 حجر +1 لحم')} done=true; break; } }
+  if(!done) for(let m of meats){ if(!m.taken&&near(player,m,45)){m.taken=true;player.meat++;msg('🍖 لقيت لحم!');done=true;break} }
+  if(!done) msg('قرب من شجرة 🌲 أو صخرة 🪨 واضغط 🪓');
+};
+document.getElementById('fireBtn').onclick=()=>{
+  if(player.wood>=3){player.wood-=3;player.fire++;fires.push({x:player.x+40,y:player.y+20,life:120});msg('🔥 أشعلت نار! اقترب منها عشان تدفى')} else msg('تحتاج 3 خشب 🪵 عشان تشعل نار');
+};
+document.getElementById('eatBtn').onclick=()=>{
+  if(player.meat>0){player.meat--;player.food=Math.min(100,player.food+35);player.water=Math.min(100,player.water+10);msg('🍖 أكلت لحم، شبعت!')} else msg('ما عندك لحم! دور على لحم أو كسر صخور');
+};
+function drawPerson(x,y,walk,dir,shiver){
+  ctx.save(); ctx.translate(x,y); ctx.scale(dir,1);
+  let legSwing=Math.sin(walk)*7, armSwing=Math.sin(walk)*5;
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0,22,22,7,0,0,7); ctx.fill();
+  // footprints already drawn separately
+  // legs - dark blue snow pants
+  ctx.fillStyle='#1a2f4a';
+  ctx.fillRect(-10+legSwing,8,8,16); ctx.fillRect(2-legSwing,8,8,16);
+  // boots
+  ctx.fillStyle='#3b2410'; ctx.fillRect(-11+legSwing,21,10,6); ctx.fillRect(1-legSwing,21,10,6);
+  // body - thick orange winter jacket
+  ctx.fillStyle='#e65100'; ctx.beginPath(); ctx.roundRect(-16,-8,32,20,8); ctx.fill();
+  ctx.fillStyle='#ff7043'; ctx.fillRect(-16,-8,32,5);
+  // zipper
+  ctx.fillStyle='#fff'; ctx.fillRect(-1,-5,2,15);
+  // backpack
+  ctx.fillStyle='#5d4037'; ctx.fillRect(12,-6,10,18);
+  ctx.fillStyle='#8d6e63'; ctx.fillRect(12,-6,10,4);
+  // arms
+  ctx.fillStyle='#bf360c';
+  ctx.save(); ctx.translate(-14,0); ctx.rotate(armSwing*0.04); ctx.fillRect(-4,-2,8,16); ctx.restore();
+  ctx.save(); ctx.translate(14,0); ctx.rotate(-armSwing*0.04); ctx.fillRect(-4,-2,8,16); ctx.restore();
+  // hands with axe when near tree
+  ctx.fillStyle='#ffcc80'; ctx.beginPath(); ctx.arc(-14,14,4,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(14,14,4,0,7); ctx.fill();
+  // head
+  ctx.fillStyle='#ffcc9e'; ctx.beginPath(); ctx.arc(0,-18,11,0,7); ctx.fill();
+  // beard
+  ctx.fillStyle='#4e342e'; ctx.beginPath(); ctx.arc(0,-13,9,0.2,Math.PI-0.2); ctx.fill();
+  // eyes
+  ctx.fillStyle='#111'; ctx.fillRect(-5,-20,3,3); ctx.fillRect(2,-20,3,3);
+  // hat - wool beanie
+  ctx.fillStyle='#1565c0'; ctx.beginPath(); ctx.arc(0,-22,11,Math.PI,0); ctx.fill(); ctx.fillRect(-11,-24,22,5);
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,-31,4,0,7); ctx.fill();
+  // breath vapor if cold
+  if(player.temp<60){ ctx.fillStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(10+Math.sin(Date.now()*0.01)*3,-22,3+Math.random()*2,0,7); ctx.fill(); }
+  ctx.restore();
+  // shiver offset
+  if(shiver>0) ctx.translate(Math.random()*1.5,0);
 }
-for(let i=0;i<180;i++){
- const x=(Math.random()-.5)*180;
- const z=(Math.random()-.5)*180;
- if(Math.hypot(x,z)>8)tree(x,z);
+function loop(){
+  requestAnimationFrame(loop);
+  if(!started){ ctx.fillStyle='#e8f2f8'; ctx.fillRect(0,0,cv.width,cv.height); return; }
+  // time
+  time+=0.008; if(time>=24){time=0;day++}
+  let isNight=time>18||time<6;
+  // storm random
+  stormT--; if(stormT<=0){storm=!storm; stormT=storm?600:1200; if(storm) msg('🌨️ عاصفة ثلجية! دور على نار أو كوخ بسرعة');}
+  // movement
+  let mx=joy.x+(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+  let my=joy.y+(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+  let len=Math.hypot(mx,my); if(len>0){mx/=len;my/=len}
+  let sp=running?3.2:1.9; if(storm) sp*=0.7;
+  let moving=len>0;
+  if(moving){ player.x+=mx*sp; player.y+=my*sp; player.walk+=0.18*(running?1.6:1); if(mx!==0) player.dir=mx>0?1:-1; if(Math.random()<0.2) footprints.push({x:player.x,y:player.y+22,life:600}); }
+  player.x=Math.max(20,Math.min(W-20,player.x)); player.y=Math.max(20,Math.min(H-20,player.y));
+  // stats
+  let nearFire=fires.some(f=>near(player,f,110));
+  let coldRate=isNight?0.18:0.09; if(storm) coldRate+=0.15; if(nearFire) coldRate=-0.6;
+  player.temp=Math.max(0,Math.min(100,player.temp-coldRate));
+  player.food=Math.max(0,player.food-0.02); player.water=Math.max(0,player.water-0.03);
+  if(player.temp<20||player.food<=0||player.water<=0) player.hp-=0.15;
+  if(player.temp>70&&player.food>0&&player.water>0) player.hp=Math.min(100,player.hp+0.05);
+  player.shiver=player.temp<30?1:0;
+  if(player.hp<=0&&!player.dead){player.dead=true; msg('💀 مت من البرد والجوع...<br>اضغط F5 عشان تعيد',8000)}
+  // wolves AI
+  for(let w of wolves){
+    let d=Math.hypot(player.x-w.x,player.y-w.y);
+    if(d<180){ w.x+=(player.x-w.x)/d*w.speed; w.y+=(player.y-w.y)/d*w.speed; if(d<35){player.hp-=0.4; player.temp-=0.2} }
+    else { w.x+=Math.sin(Date.now()*0.001+w.x)*0.3; w.y+=Math.cos(Date.now()*0.001+w.y)*0.3; }
+    if(w.x<0) w.x=W; if(w.x>W) w.x=0;
+  }
+  // fires
+  fires.forEach(f=>f.life--); fires=fires.filter(f=>f.life>0);
+  footprints.forEach(f=>f.life--); footprints=footprints.filter(f=>f.life>0);
+  // camera
+  cam.x=player.x-cv.width/2; cam.y=player.y-cv.height/2;
+  // draw world
+  let bg=isNight?'#1a2f45':'#eef7ff'; ctx.fillStyle=bg; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.save(); ctx.translate(-cam.x,-cam.y);
+  // snow ground patches
+  ctx.fillStyle=isNight?'#2a3f55':'#ffffff'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=isNight?'#334a60':'#d9ecf7';
+  for(let i=0;i<40;i++){ ctx.beginPath(); ctx.arc((i*347)%W,(i*211)%H,60,0,7); ctx.fill(); }
+  // footprints
+  ctx.fillStyle='rgba(100,130,160,.5)'; for(let f of footprints){ ctx.beginPath(); ctx.ellipse(f.x,f.y,6,9,0,0,7); ctx.fill(); }
+  // meats
+  for(let m of meats){ if(!m.taken){ ctx.font='28px Arial'; ctx.fillText('🍖',m.x-14,m.y+10); } }
+  // trees
+  for(let t of trees){
+    if(t.fall>0){ t.fall+=0.02; if(t.fall>=1) {t.x=Math.random()*W;t.y=Math.random()*H;t.hp=3;t.fall=0;} }
+    ctx.save(); ctx.translate(t.x,t.y); if(t.shake>0){ctx.translate(Math.random()*3,0); t.shake--}
+    if(t.fall>0) ctx.rotate(t.fall*1.2);
+    ctx.fillStyle='#5d4037'; ctx.fillRect(-5,0,10,20);
+    ctx.fillStyle=isNight?'#0d3b1e':'#1b5e20'; ctx.beginPath(); ctx.moveTo(0,-45); ctx.lineTo(28,10); ctx.lineTo(-28,10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=isNight?'#145a2e':'#2e7d32'; ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(22,15); ctx.lineTo(-22,15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(0,-45); ctx.lineTo(10,-20); ctx.lineTo(-10,-20); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // rocks
+  for(let r of rocks){ ctx.fillStyle='#78909c'; ctx.beginPath(); ctx.arc(r.x,r.y,20,0,7); ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(r.x-5,r.y-8,10,0,7); ctx.fill(); ctx.font='16px Arial'; ctx.fillText('🪨',r.x-8,r.y+6); }
+  // fires
+  for(let f of fires){ let s=28+Math.sin(Date.now()*0.02)*5; ctx.fillStyle='rgba(255,87,34,.25)'; ctx.beginPath(); ctx.arc(f.x,f.y,70,0,7); ctx.fill(); ctx.font=s+'px Arial'; ctx.fillText('🔥',f.x-14,f.y+12); ctx.font='14px Arial'; ctx.fillText('🪵',f.x-20,f.y+22); }
+  // wolves
+  for(let w of wolves){ ctx.font='38px Arial'; ctx.fillText('🐺',w.x-19,w.y+12); }
+  // player - realistic
+  drawPerson(player.x,player.y,player.walk,player.dir,player.shiver);
+  ctx.restore();
+  // night overlay
+  if(isNight){ ctx.fillStyle='rgba(0,10,30,.45)'; ctx.fillRect(0,0,cv.width,cv.height); }
+  if(storm){ ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillRect(0,0,cv.width,cv.height); }
+  // snow falling
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  for(let s of snow){ s.y+=s.v+(storm?2:0); s.x+=Math.sin(s.y*0.01)*0.5; if(s.y>innerHeight){s.y=-5;s.x=Math.random()*innerWidth} ctx.beginPath(); ctx.arc(s.x,s.y,s.s,0,7); ctx.fill(); }
+  // HUD update
+  document.querySelector('#hp i').style.width=player.hp+'%';
+  document.querySelector('#food i').style.width=player.food+'%';
+  document.querySelector('#water i').style.width=player.water+'%';
+  document.querySelector('#temp i').style.width=player.temp+'%';
+  document.getElementById('wood').textContent=player.wood;
+  document.getElementById('stone').textContent=player.stone;
+  document.getElementById('meat').textContent=player.meat;
+  document.getElementById('hasFire').textContent=fires.length;
+  let hour=Math.floor(time); document.getElementById('clock').textContent=(isNight?'🌙 ليل':'☀️ نهار')+' | '+hour+':00 | '+(isNight?'-18°':'-5°');
+  document.getElementById('score').textContent='⭐ يوم '+day;
+  document.getElementById('timeLabel').textContent=storm?'🌨️ الطقس: عاصفة ثلجية! اهرب للنار':'🌨️ الطقس: '+ (isNight?'بارد جدا':'صافي بارد');
 }
-
-const rocks=[];
-for(let i=0;i<65;i++){
- const rock=new THREE.Mesh(
-  new THREE.DodecahedronGeometry(.4+Math.random()*.8,0),
-  new THREE.MeshStandardMaterial({color:0x8799a5,roughness:1})
- );
- rock.position.set((Math.random()-.5)*150,.3,(Math.random()-.5)*150);
- rock.castShadow=true;
- scene.add(rock);
- rocks.push(rock);
-}
-
-const snowGeo=new THREE.BufferGeometry();
-const snowCount=1200;
-const positions=new Float32Array(snowCount*3);
-for(let i=0;i<snowCount;i++){
- positions[i*3]=(Math.random()-.5)*100;
- positions[i*3+1]=Math.random()*35;
- positions[i*3+2]=(Math.random()-.5)*100;
-}
-snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
-const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.13}));
-scene.add(snow);
-
-let joyX=0,joyY=0,running=false,wood=0;
-let health=100,food=100,temp=100;
-let lastTime=0;
-
-const stick=document.getElementById('stick');
-const knob=document.getElementById('knob');
-let active=false;
-function moveStick(e){
- const r=stick.getBoundingClientRect();
- const dx=e.clientX-(r.left+r.width/2);
- const dy=e.clientY-(r.top+r.height/2);
- const len=Math.min(43,Math.hypot(dx,dy));
- const a=Math.atan2(dy,dx);
- const x=Math.cos(a)*len,y=Math.sin(a)*len;
- knob.style.left=(34+x)+'px';
- knob.style.top=(34+y)+'px';
- joyX=x/43;joyY=y/43;
-}
-stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveStick(e)});
-stick.addEventListener('pointermove',e=>{if(active)moveStick(e)});
-function stopStick(){
- active=false;joyX=0;joyY=0;
- knob.style.left='34px';knob.style.top='34px';
-}
-stick.addEventListener('pointerup',stopStick);
-stick.addEventListener('pointercancel',stopStick);
-
-document.getElementById('run').addEventListener('pointerdown',()=>running=true);
-document.getElementById('run').addEventListener('pointerup',()=>running=false);
-document.getElementById('run').addEventListener('pointercancel',()=>running=false);
-
-document.getElementById('collect').addEventListener('click',()=>{
- let nearest=null,dist=4;
- for(const t of trees){
-  const d=Math.hypot(t.position.x-player.position.x,t.position.z-player.position.z);
-  if(d<dist){dist=d;nearest=t;}
- }
- if(nearest){
-  wood+=1;
-  scene.remove(nearest);
-  trees.splice(trees.indexOf(nearest),1);
-  document.getElementById('message').textContent='🌲 جمعت خشباً! المجموع: '+wood;
- }else{
-  document.getElementById('message').textContent='اقترب من شجرة أولاً!';
- }
-});
-
-function animate(time){
- requestAnimationFrame(animate);
- const dt=Math.min((time-lastTime)/1000,.05);
- lastTime=time;
-
- const speed=running?8:4;
- player.position.x+=joyX*speed*dt;
- player.position.z+=joyY*speed*dt;
- player.position.x=THREE.MathUtils.clamp(player.position.x,-110,110);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-110,110);
-
- if(Math.abs(joyX)+Math.abs(joyY)>.05){
-  player.rotation.y=Math.atan2(joyX,joyY);
- }
-
- const target=new THREE.Vector3(
-  player.position.x,
-  player.position.y+4.5,
-  player.position.z+8
- );
- camera.position.lerp(target,.09);
- camera.lookAt(player.position.x,player.position.y+1,player.position.z);
-
- const p=snow.geometry.attributes.position.array;
- for(let i=0;i<snowCount;i++){
-  p[i*3+1]-=5*dt;
-  p[i*3]+=Math.sin(time*.0004+i)*.003;
-  if(p[i*3+1]<0)p[i*3+1]=35;
- }
- snow.geometry.attributes.position.needsUpdate=true;
-
- food=Math.max(0,food-dt*.12);
- temp=Math.max(20,temp-dt*.06);
- document.getElementById('food').style.width=food+'%';
- document.getElementById('temp').style.width=temp+'%';
- document.getElementById('health').style.width=health+'%';
-
- renderer.render(scene,camera);
-}
-requestAnimationFrame(animate);
-
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+loop();
 </script>
 </body>
-  </html>
-  
+</html>
